@@ -163,6 +163,11 @@
   margin-top: 8px;
 }
 
+.message-component {
+  margin-top: 12px;
+  max-width: 100%;
+}
+
 .action-btn {
   padding: 8px 24px;
   border: 1px solid var(--primary-color, #6366f1);

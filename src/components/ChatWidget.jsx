@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, Paperclip, Smile, ChevronLeft, ChevronDown, X, Minimize2 } from 'lucide-react';
+import DynamicComponent from './DynamicComponent';
 import './ChatWidget.css';
 
 function ChatWidget({ config, onClose }) {
@@ -192,6 +193,23 @@ function ChatWidget({ config, onClose }) {
                 <button className="action-btn action-btn-secondary" onClick={() => handleEscalate(false)}>
                   No
                 </button>
+              </div>
+            )}
+            {/* AG-UI Dynamic Components */}
+            {message.component && (
+              <div className="message-component">
+                <DynamicComponent
+                  type={message.component.type}
+                  data={message.component.data}
+                  onAction={(action, value) => {
+                    console.log('Component action:', action, value);
+                    // Handle component actions
+                  }}
+                  onSubmit={(data) => {
+                    console.log('Form submitted:', data);
+                    // Handle form submission
+                  }}
+                />
               </div>
             )}
           </div>

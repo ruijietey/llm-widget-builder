@@ -680,6 +680,60 @@ function WidgetBuilder({ widget: initialWidget, onSave, onCancel }) {
                     Suggested Questions
                   </label>
                 </div>
+
+                <div className="form-section" style={{ marginTop: '32px', paddingTop: '32px', borderTop: '1px solid #e5e7eb' }}>
+                  <h4 style={{ fontSize: '16px', marginBottom: '8px' }}>AG-UI Integration</h4>
+                  <p className="field-description" style={{ marginBottom: '16px' }}>
+                    Enable dynamic UI components powered by AI agents. Allows agents to generate forms, cards, lists, and interactive elements within the chat.
+                  </p>
+
+                  <div className="form-group">
+                    <label className="checkbox-label">
+                      <input
+                        type="checkbox"
+                        checked={widget.features?.agUiEnabled}
+                        onChange={(e) => updateWidget('features.agUiEnabled', e.target.checked)}
+                      />
+                      Enable AG-UI Protocol
+                    </label>
+                    <p className="field-description">
+                      Allows AI agents to render custom UI components like forms, cards, status updates, and interactive buttons
+                    </p>
+                  </div>
+
+                  {widget.features?.agUiEnabled && (
+                    <>
+                      <div className="form-group">
+                        <label>AG-UI Endpoint</label>
+                        <input
+                          type="text"
+                          value={widget.features?.agUiEndpoint || ''}
+                          onChange={(e) => updateWidget('features.agUiEndpoint', e.target.value)}
+                          placeholder="https://your-agent-api.com/ag-ui"
+                        />
+                        <p className="field-description">
+                          Your AG-UI compatible agent endpoint
+                        </p>
+                      </div>
+
+                      <div className="form-group">
+                        <label>Supported Component Types</label>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px' }}>
+                          {['form', 'card', 'list', 'status', 'buttons', 'progress'].map(type => (
+                            <label key={type} className="checkbox-label">
+                              <input
+                                type="checkbox"
+                                checked={widget.features?.agUiComponents?.[type] !== false}
+                                onChange={(e) => updateWidget(`features.agUiComponents.${type}`, e.target.checked)}
+                              />
+                              {type.charAt(0).toUpperCase() + type.slice(1)} Components
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
             )}
 
