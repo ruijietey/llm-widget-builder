@@ -33,7 +33,11 @@ function App() {
         textColor: '#1f2937',
         accentColor: '#f3f4f6',
         borderRadius: '12px',
-        fontFamily: 'system-ui'
+        fontFamily: 'system-ui',
+        dimensions: {
+          width: '400px',
+          height: '600px'
+        }
       },
       branding: {
         title: 'Assistant',
@@ -45,7 +49,14 @@ function App() {
       behavior: {
         welcomeMessage: 'Hello! How can I help you today?',
         placeholderText: 'Type your message...',
-        quickActions: [],
+        quickQuestionsEnabled: true,
+        quickQuestions: [
+          { title: 'Get Started', question: 'How do I get started?' },
+          { title: 'Services', question: 'Tell me about your services' },
+          { title: 'Contact Support', question: 'I need help with something' }
+        ],
+        quickQuestionsPosition: 'below-messages', // below-messages, above-input
+        quickQuestionsSendMode: 'direct', // direct, preview
         autoOpen: false,
         position: 'bottom-right', // bottom-right, bottom-left, side-right
         showFloatingToggle: false

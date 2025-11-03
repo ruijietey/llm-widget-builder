@@ -1,7 +1,102 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Save, Eye } from 'lucide-react';
+import { ArrowLeft, Save, Eye, ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
 import ChatWidgetContainer from './ChatWidgetContainer';
 import './WidgetBuilder.css';
+
+// Question List Item Component
+function QuestionListItem({ question, index, onDelete }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  return (
+    <div className="question-list-item">
+      <div className="question-list-header">
+        <div className="question-title-wrapper">
+          <span className="question-number">{index + 1}</span>
+          <span className="question-title">{question.title || 'Untitled'}</span>
+        </div>
+        <div className="question-actions">
+          <button
+            type="button"
+            className="btn-expand"
+            onClick={() => setIsExpanded(!isExpanded)}
+            title={isExpanded ? 'Collapse' : 'Expand'}
+          >
+            {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          </button>
+          <button
+            type="button"
+            className="btn-delete-question"
+            onClick={onDelete}
+            title="Delete"
+          >
+            <Trash2 size={16} />
+          </button>
+        </div>
+      </div>
+      {isExpanded && (
+        <div className="question-expanded-content">
+          <div className="question-detail">
+            <span className="detail-label">Full Question:</span>
+            <span className="detail-value">{question.question || 'Not set'}</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Question Creator Component
+function QuestionCreator({ onAdd }) {
+  const [title, setTitle] = useState('');
+  const [question, setQuestion] = useState('');
+
+  const handleAdd = () => {
+    if (!title.trim()) {
+      alert('Please enter a title');
+      return;
+    }
+    if (!question.trim()) {
+      alert('Please enter a question');
+      return;
+    }
+
+    onAdd({ title, question });
+    setTitle('');
+    setQuestion('');
+  };
+
+  return (
+    <div className="question-creator">
+      <div className="creator-field">
+        <label className="creator-label">Title (shown on button)</label>
+        <input
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="e.g., Get Started"
+          className="creator-input"
+        />
+      </div>
+      <div className="creator-field">
+        <label className="creator-label">Question (sent to AI)</label>
+        <input
+          type="text"
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          placeholder="e.g., How do I get started with your service?"
+          className="creator-input"
+        />
+      </div>
+      <button
+        type="button"
+        className="btn-create-question"
+        onClick={handleAdd}
+      >
+        + Add Question
+      </button>
+    </div>
+  );
+}
 
 function WidgetBuilder({ widget: initialWidget, onSave, onCancel }) {
   const [widget, setWidget] = useState(initialWidget);
@@ -21,6 +116,21 @@ function WidgetBuilder({ widget: initialWidget, onSave, onCancel }) {
       
       return newWidget;
     });
+  };
+
+  // Helper function to auto-append "px" to numerical values
+  const formatPixelValue = (value) => {
+    if (!value || value.trim() === '') return value;
+    
+    const trimmed = value.trim();
+    
+    // Check if it's a pure number (with optional decimal)
+    if (/^\d+\.?\d*$/.test(trimmed)) {
+      return trimmed + 'px';
+    }
+    
+    // Return as-is if it already has a unit or is not a number
+    return value;
   };
 
   const tabs = [
@@ -174,8 +284,88 @@ function WidgetBuilder({ widget: initialWidget, onSave, onCancel }) {
                     type="text"
                     value={widget.theme.borderRadius}
                     onChange={(e) => updateWidget('theme.borderRadius', e.target.value)}
+                    onBlur={(e) => updateWidget('theme.borderRadius', formatPixelValue(e.target.value))}
                     placeholder="12px"
                   />
+                </div>
+
+                <div className="form-section" style={{ marginTop: '32px', paddingTop: '32px', borderTop: '1px solid #e5e7eb' }}>
+                  <h4 style={{ fontSize: '16px', marginBottom: '16px' }}>Widget Dimensions</h4>
+                  <p className="field-description" style={{ marginBottom: '16px' }}>
+                    Set the size of your chat widget. Constrained between 280px-800px width and 300px-900px height.
+                  </p>
+
+                  <div className="dimension-grid">
+                    <div className="form-group">
+                      <label>Width</label>
+                      <input
+                        type="text"
+                        value={widget.theme?.dimensions?.width || '400px'}
+                        onChange={(e) => updateWidget('theme.dimensions.width', e.target.value)}
+                        onBlur={(e) => updateWidget('theme.dimensions.width', formatPixelValue(e.target.value))}
+                        placeholder="400px"
+                      />
+                      <p className="field-hint">Min: 280px, Max: 800px</p>
+                    </div>
+
+                    <div className="form-group">
+                      <label>Height</label>
+                      <input
+                        type="text"
+                        value={widget.theme?.dimensions?.height || '600px'}
+                        onChange={(e) => updateWidget('theme.dimensions.height', e.target.value)}
+                        onBlur={(e) => updateWidget('theme.dimensions.height', formatPixelValue(e.target.value))}
+                        placeholder="600px"
+                      />
+                      <p className="field-hint">Min: 300px, Max: 900px</p>
+                    </div>
+                  </div>
+
+                  <div className="dimension-presets">
+                    <label style={{ fontSize: '13px', fontWeight: 500, color: '#6b7280', marginBottom: '8px', display: 'block' }}>Quick Presets:</label>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="preset-btn"
+                        onClick={() => {
+                          updateWidget('theme.dimensions.width', '400px');
+                          updateWidget('theme.dimensions.height', '600px');
+                        }}
+                      >
+                        Default (400×600)
+                      </button>
+                      <button
+                        type="button"
+                        className="preset-btn"
+                        onClick={() => {
+                          updateWidget('theme.dimensions.width', '360px');
+                          updateWidget('theme.dimensions.height', '500px');
+                        }}
+                      >
+                        Compact (360×500)
+                      </button>
+                      <button
+                        type="button"
+                        className="preset-btn"
+                        onClick={() => {
+                          updateWidget('theme.dimensions.width', '480px');
+                          updateWidget('theme.dimensions.height', '700px');
+                        }}
+                      >
+                        Large (480×700)
+                      </button>
+                      <button
+                        type="button"
+                        className="preset-btn"
+                        onClick={() => {
+                          updateWidget('theme.dimensions.width', '320px');
+                          updateWidget('theme.dimensions.height', '450px');
+                        }}
+                      >
+                        Mobile (320×450)
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
@@ -327,6 +517,108 @@ function WidgetBuilder({ widget: initialWidget, onSave, onCancel }) {
                     </p>
                   </div>
                 )}
+
+                <div className="form-section" style={{ marginTop: '32px', paddingTop: '32px', borderTop: '1px solid #e5e7eb' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                    <h4 style={{ fontSize: '16px', margin: 0 }}>Quick Questions</h4>
+                    <label className="toggle-switch">
+                      <input
+                        type="checkbox"
+                        checked={widget.behavior?.quickQuestionsEnabled !== false}
+                        onChange={(e) => updateWidget('behavior.quickQuestionsEnabled', e.target.checked)}
+                      />
+                      <span className="toggle-slider"></span>
+                    </label>
+                  </div>
+                  <p className="field-description" style={{ marginBottom: '16px' }}>
+                    Add suggested questions that users can click to quickly start a conversation
+                  </p>
+
+                  {widget.behavior?.quickQuestionsEnabled !== false && (
+                    <>
+                      <div className="form-group">
+                        <label>Display Position</label>
+                        <div className="position-selector">
+                          <button
+                            type="button"
+                            className={`position-option ${widget.behavior?.quickQuestionsPosition === 'below-messages' ? 'active' : ''}`}
+                            onClick={() => updateWidget('behavior.quickQuestionsPosition', 'below-messages')}
+                          >
+                            <div className="position-icon">💬</div>
+                            <div className="position-label">Below Messages</div>
+                            <div className="position-description">In message area</div>
+                          </button>
+                          <button
+                            type="button"
+                            className={`position-option ${widget.behavior?.quickQuestionsPosition === 'above-input' ? 'active' : ''}`}
+                            onClick={() => updateWidget('behavior.quickQuestionsPosition', 'above-input')}
+                          >
+                            <div className="position-icon">⬆️</div>
+                            <div className="position-label">Above Input</div>
+                            <div className="position-description">Always visible</div>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="form-group">
+                        <label>Send Mode</label>
+                        <div className="position-selector">
+                          <button
+                            type="button"
+                            className={`position-option ${widget.behavior?.quickQuestionsSendMode === 'direct' || !widget.behavior?.quickQuestionsSendMode ? 'active' : ''}`}
+                            onClick={() => updateWidget('behavior.quickQuestionsSendMode', 'direct')}
+                          >
+                            <div className="position-icon">⚡</div>
+                            <div className="position-label">Direct Send</div>
+                            <div className="position-description">Send immediately</div>
+                          </button>
+                          <button
+                            type="button"
+                            className={`position-option ${widget.behavior?.quickQuestionsSendMode === 'preview' ? 'active' : ''}`}
+                            onClick={() => updateWidget('behavior.quickQuestionsSendMode', 'preview')}
+                          >
+                            <div className="position-icon">👁️</div>
+                            <div className="position-label">Preview Mode</div>
+                            <div className="position-description">Fill input box</div>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="form-group">
+                        <label>Questions List</label>
+                        {(widget.behavior?.quickQuestions || []).length === 0 ? (
+                          <div className="empty-questions">
+                            <p>No questions added yet. Create your first quick question below.</p>
+                          </div>
+                        ) : (
+                          <div className="questions-list">
+                            {(widget.behavior?.quickQuestions || []).map((question, index) => (
+                              <QuestionListItem
+                                key={index}
+                                question={question}
+                                index={index}
+                                onDelete={() => {
+                                  const newQuestions = (widget.behavior?.quickQuestions || []).filter((_, i) => i !== index);
+                                  updateWidget('behavior.quickQuestions', newQuestions);
+                                }}
+                              />
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="form-group">
+                        <label>Add New Question</label>
+                        <QuestionCreator
+                          onAdd={(newQuestion) => {
+                            const newQuestions = [...(widget.behavior?.quickQuestions || []), newQuestion];
+                            updateWidget('behavior.quickQuestions', newQuestions);
+                          }}
+                        />
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
             )}
 

@@ -27,13 +27,13 @@ function ChatWidget({ config, onClose }) {
     scrollToBottom();
   }, [messages]);
 
-  const handleSend = () => {
-    if (!inputValue.trim()) return;
+  const handleSend = (messageText = inputValue) => {
+    if (!messageText.trim()) return;
 
     const newMessage = {
       id: Date.now(),
       type: 'user',
-      content: inputValue,
+      content: messageText,
       timestamp: new Date()
     };
 
@@ -56,6 +56,18 @@ function ChatWidget({ config, onClose }) {
       };
       setMessages(prev => [...prev, botMessage]);
     }, 1500);
+  };
+
+  const handleQuickQuestion = (question) => {
+    const sendMode = config.behavior?.quickQuestionsSendMode || 'direct';
+    
+    if (sendMode === 'preview') {
+      // Preview mode: fill input box for user to review/edit
+      setInputValue(question.question || question.title);
+    } else {
+      // Direct mode: send immediately
+      handleSend(question.question || question.title);
+    }
   };
 
   const handleEscalate = (wantsHuman) => {
@@ -90,6 +102,38 @@ function ChatWidget({ config, onClose }) {
   const theme = config.theme || {};
   const branding = config.branding || {};
   const features = config.features || {};
+  const quickQuestionsEnabled = config.behavior?.quickQuestionsEnabled !== false;
+  const quickQuestions = config.behavior?.quickQuestions || [];
+  const quickQuestionsPosition = config.behavior?.quickQuestionsPosition || 'below-messages';
+  
+  const shouldShowQuickQuestions = quickQuestionsEnabled && 
+    quickQuestions.length > 0 && 
+    quickQuestions.some(q => q.title && q.title.trim());
+
+  const QuickQuestionsComponent = () => (
+    shouldShowQuickQuestions && (
+      <div className="quick-questions">
+        {quickQuestions
+          .filter(q => q.title && q.title.trim())
+          .map((question, idx) => (
+            <button
+              key={idx}
+              className="quick-question-btn"
+              onClick={() => handleQuickQuestion(question)}
+              style={{
+                borderColor: theme.primaryColor,
+                color: theme.primaryColor
+              }}
+              title={question.question || question.title}
+            >
+              {question.title}
+            </button>
+          ))}
+      </div>
+    )
+  );
+
+  const dimensions = theme.dimensions || {};
 
   return (
     <div
@@ -99,7 +143,9 @@ function ChatWidget({ config, onClose }) {
         '--bg-color': theme.backgroundColor,
         '--text-color': theme.textColor,
         '--accent-color': theme.accentColor,
-        '--border-radius': theme.borderRadius
+        '--border-radius': theme.borderRadius,
+        '--widget-width': dimensions.width || '400px',
+        '--widget-height': dimensions.height || '600px'
       }}
     >
       {/* Header */}
@@ -163,11 +209,16 @@ function ChatWidget({ config, onClose }) {
           </div>
         )}
 
+        {/* Quick Questions below messages */}
+        {quickQuestionsPosition === 'below-messages' && <QuickQuestionsComponent />}
+
         <div ref={messagesEndRef} />
       </div>
 
       {/* Input */}
       <div className="chat-input-container">
+        {/* Quick Questions above input */}
+        {quickQuestionsPosition === 'above-input' && <QuickQuestionsComponent />}
         {branding.showPoweredBy !== false && (
           <div className="powered-by">
             <span className="powered-icon">🤖</span>
