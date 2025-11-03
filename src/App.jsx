@@ -25,6 +25,7 @@ function App() {
   const handleCreateWidget = () => {
     setSelectedWidget({
       name: 'New Chat Widget',
+      displayMode: 'bubble', // bubble or panel
       type: 'chat-panel', // chat-panel, chat-bubble, side-panel
       theme: {
         primaryColor: '#6366f1',
@@ -38,14 +39,16 @@ function App() {
         title: 'Assistant',
         subtitle: 'We\'re here to help 24/7',
         logo: '',
-        showPoweredBy: false
+        showPoweredBy: false,
+        showBadge: false
       },
       behavior: {
         welcomeMessage: 'Hello! How can I help you today?',
         placeholderText: 'Type your message...',
         quickActions: [],
         autoOpen: false,
-        position: 'bottom-right' // bottom-right, bottom-left, side-right
+        position: 'bottom-right', // bottom-right, bottom-left, side-right
+        showFloatingToggle: false
       },
       features: {
         fileUpload: false,

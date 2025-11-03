@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Save, Eye } from 'lucide-react';
-import ChatWidget from './ChatWidget';
+import ChatWidgetContainer from './ChatWidgetContainer';
 import './WidgetBuilder.css';
 
 function WidgetBuilder({ widget: initialWidget, onSave, onCancel }) {
@@ -84,6 +84,22 @@ function WidgetBuilder({ widget: initialWidget, onSave, onCancel }) {
                     onChange={(e) => updateWidget('name', e.target.value)}
                     placeholder="My Chat Widget"
                   />
+                </div>
+
+                <div className="form-group">
+                  <label>Display Mode</label>
+                  <select
+                    value={widget.displayMode || 'bubble'}
+                    onChange={(e) => updateWidget('displayMode', e.target.value)}
+                  >
+                    <option value="bubble">💬 Bubble (Collapsible)</option>
+                    <option value="panel">📌 Side Panel (Always Visible)</option>
+                  </select>
+                  <p className="field-description">
+                    {widget.displayMode === 'panel' 
+                      ? 'Widget will be fixed on the right side of the page'
+                      : 'Widget will appear as a floating bubble that users can click to expand'}
+                  </p>
                 </div>
 
                 <div className="form-group">
@@ -189,10 +205,52 @@ function WidgetBuilder({ widget: initialWidget, onSave, onCancel }) {
                 </div>
 
                 <div className="form-group">
-                  <label>Logo URL</label>
+                  <label>Logo</label>
+                  <p className="field-description" style={{ marginBottom: '12px' }}>
+                    Upload an image or provide a URL
+                  </p>
+                  
+                  {/* Logo Preview */}
+                  {widget.branding.logo && (
+                    <div className="logo-preview">
+                      <img src={widget.branding.logo} alt="Logo preview" />
+                      <button
+                        className="logo-remove"
+                        onClick={() => updateWidget('branding.logo', '')}
+                        type="button"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Upload Button */}
+                  <div className="logo-upload-options">
+                    <label className="upload-btn">
+                      📁 Upload Image
+                      <input
+                        type="file"
+                        accept="image/*"
+                        style={{ display: 'none' }}
+                        onChange={(e) => {
+                          const file = e.target.files[0];
+                          if (file) {
+                            const reader = new FileReader();
+                            reader.onloadend = () => {
+                              updateWidget('branding.logo', reader.result);
+                            };
+                            reader.readAsDataURL(file);
+                          }
+                        }}
+                      />
+                    </label>
+                    <span className="upload-divider">or</span>
+                  </div>
+
+                  {/* URL Input */}
                   <input
                     type="text"
-                    value={widget.branding.logo}
+                    value={widget.branding.logo?.startsWith('data:') ? '' : (widget.branding.logo || '')}
                     onChange={(e) => updateWidget('branding.logo', e.target.value)}
                     placeholder="https://example.com/logo.png"
                   />
@@ -224,17 +282,22 @@ function WidgetBuilder({ widget: initialWidget, onSave, onCancel }) {
                   />
                 </div>
 
-                <div className="form-group">
-                  <label>Position</label>
-                  <select
-                    value={widget.behavior.position}
-                    onChange={(e) => updateWidget('behavior.position', e.target.value)}
-                  >
-                    <option value="bottom-right">Bottom Right</option>
-                    <option value="bottom-left">Bottom Left</option>
-                    <option value="side-right">Side Right</option>
-                  </select>
-                </div>
+                {widget.displayMode !== 'panel' && (
+                  <div className="form-group">
+                    <label>Bubble Position</label>
+                    <select
+                      value={widget.behavior.position}
+                      onChange={(e) => updateWidget('behavior.position', e.target.value)}
+                    >
+                      <option value="bottom-right">Bottom Right</option>
+                      <option value="bottom-left">Bottom Left</option>
+                      <option value="side-right">Side Right</option>
+                    </select>
+                    <p className="field-description">
+                      Where the chat bubble should appear on the page
+                    </p>
+                  </div>
+                )}
 
                 <div className="form-group">
                   <label className="checkbox-label">
@@ -243,9 +306,27 @@ function WidgetBuilder({ widget: initialWidget, onSave, onCancel }) {
                       checked={widget.behavior.autoOpen}
                       onChange={(e) => updateWidget('behavior.autoOpen', e.target.checked)}
                     />
-                    Auto-open on page load
+                    {widget.displayMode === 'panel' 
+                      ? 'Show panel on page load' 
+                      : 'Auto-open chat on page load'}
                   </label>
                 </div>
+
+                {widget.displayMode === 'panel' && (
+                  <div className="form-group">
+                    <label className="checkbox-label">
+                      <input
+                        type="checkbox"
+                        checked={widget.behavior?.showFloatingToggle}
+                        onChange={(e) => updateWidget('behavior.showFloatingToggle', e.target.checked)}
+                      />
+                      Show floating toggle button when collapsed
+                    </label>
+                    <p className="field-description">
+                      Displays a floating button (like bubble mode) when the panel is collapsed
+                    </p>
+                  </div>
+                )}
               </div>
             )}
 
@@ -339,6 +420,50 @@ function WidgetBuilder({ widget: initialWidget, onSave, onCancel }) {
                     Copy Code
                   </button>
                 </div>
+
+                {widget.displayMode === 'panel' && (
+                  <>
+                    <h4 style={{ marginTop: '32px', marginBottom: '12px', fontSize: '16px', fontWeight: 600 }}>
+                      Control the Panel from Your Page
+                    </h4>
+                    <p className="section-description">
+                      Use these JavaScript commands to control the chat panel from your own buttons or links.
+                    </p>
+                    
+                    <div className="code-block">
+                      <pre>
+{`// Open the chat panel
+ChatWidgetAPI.open();
+
+// Close the chat panel
+ChatWidgetAPI.close();
+
+// Toggle the chat panel
+ChatWidgetAPI.toggle();
+
+// Check if panel is open
+if (ChatWidgetAPI.isOpen()) {
+  console.log('Panel is open');
+}`}
+                      </pre>
+                    </div>
+
+                    <h4 style={{ marginTop: '24px', marginBottom: '12px', fontSize: '14px', fontWeight: 600 }}>
+                      Example: Add a button to your page
+                    </h4>
+                    <div className="code-block">
+                      <pre>
+{`<button onclick="ChatWidgetAPI.toggle()">
+  Toggle Chat
+</button>
+
+<a href="#" onclick="ChatWidgetAPI.open(); return false;">
+  Contact Support
+</a>`}
+                      </pre>
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -348,9 +473,33 @@ function WidgetBuilder({ widget: initialWidget, onSave, onCancel }) {
           <div className="builder-preview">
             <div className="preview-header">
               <h3>Live Preview</h3>
+              <span className="preview-mode">
+                {widget.displayMode === 'panel' ? '📌 Panel Mode' : '💬 Bubble Mode'}
+              </span>
             </div>
-            <div className="preview-content">
-              <ChatWidget config={widget} />
+            <div className="preview-content" style={{
+              background: widget.displayMode === 'panel' ? '#f0f0f0' : '#e5e5e5',
+              position: 'relative'
+            }}>
+              {widget.displayMode === 'panel' ? (
+                <div style={{ position: 'absolute', right: 0, top: 0, height: '100%' }}>
+                  <ChatWidgetContainer config={widget} />
+                </div>
+              ) : (
+                <div style={{ 
+                  position: 'relative', 
+                  width: '100%', 
+                  height: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}>
+                  <div style={{ color: '#666', marginBottom: '300px', fontSize: '14px' }}>
+                    Click the bubble to test →
+                  </div>
+                  <ChatWidgetContainer config={widget} />
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -360,4 +509,5 @@ function WidgetBuilder({ widget: initialWidget, onSave, onCancel }) {
 }
 
 export default WidgetBuilder;
+
 

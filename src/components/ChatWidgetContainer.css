@@ -1,0 +1,219 @@
+/* Panel Mode - Fixed on right side */
+.chat-widget-panel-container {
+  position: fixed;
+  right: 0;
+  top: 0;
+  height: 100vh;
+  width: 400px;
+  z-index: 9999;
+  box-shadow: -4px 0 20px rgba(0, 0, 0, 0.1);
+  transition: transform 0.3s ease-in-out;
+}
+
+.chat-widget-panel-container.open {
+  transform: translateX(0);
+}
+
+.chat-widget-panel-container.closed {
+  transform: translateX(400px);
+}
+
+.chat-widget-panel-container .chat-widget {
+  height: 100vh;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Toggle button on panel edge */
+.panel-toggle-btn {
+  position: absolute;
+  left: -40px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 60px;
+  border: none;
+  background: #6366f1;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px 0 0 8px;
+  box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1);
+  transition: all 0.2s;
+  z-index: 1;
+}
+
+.panel-toggle-btn:hover {
+  left: -42px;
+  box-shadow: -4px 0 12px rgba(0, 0, 0, 0.15);
+}
+
+.panel-toggle-btn:active {
+  transform: translateY(-50%) scale(0.95);
+}
+
+/* Floating toggle for collapsed panel */
+.panel-floating-toggle {
+  position: fixed;
+  z-index: 9998;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: none;
+  background: #6366f1;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  transition: all 0.3s ease;
+  animation: fadeIn 0.3s ease-in;
+}
+
+.panel-floating-toggle.bottom-right {
+  bottom: 24px;
+  right: 24px;
+}
+
+.panel-floating-toggle.bottom-left {
+  bottom: 24px;
+  left: 24px;
+}
+
+.panel-floating-toggle:hover {
+  transform: scale(1.1);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+}
+
+/* Bubble Mode - Collapsible floating button */
+.chat-widget-bubble-container {
+  position: fixed;
+  z-index: 9999;
+  transition: all 0.3s ease;
+}
+
+.chat-widget-bubble-container.bottom-right {
+  bottom: 24px;
+  right: 24px;
+}
+
+.chat-widget-bubble-container.bottom-left {
+  bottom: 24px;
+  left: 24px;
+}
+
+.chat-widget-bubble-container.side-right {
+  right: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* Bubble Button */
+.chat-bubble-btn {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: none;
+  background: #6366f1;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.chat-bubble-btn:hover {
+  transform: scale(1.1);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+}
+
+.chat-bubble-btn:active {
+  transform: scale(0.95);
+}
+
+.chat-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background: #ef4444;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid white;
+}
+
+/* Expanded Chat Widget */
+.chat-widget-expanded {
+  animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .chat-widget-panel-container {
+    width: 100vw;
+  }
+
+  .chat-widget-bubble-container.bottom-right,
+  .chat-widget-bubble-container.bottom-left {
+    bottom: 16px;
+    right: 16px;
+    left: auto;
+  }
+
+  .chat-widget-expanded .chat-widget {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    height: 100vh;
+    border-radius: 0;
+    margin: 0;
+  }
+
+  .chat-bubble-btn {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+/* Animation for panel mode */
+@media (prefers-reduced-motion: no-preference) {
+  .chat-widget-panel-container {
+    animation: slideInRight 0.4s ease-out;
+  }
+
+  @keyframes slideInRight {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+}
+

@@ -1,18 +1,22 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Paperclip, Mic, X, Minimize2 } from 'lucide-react';
+import { Send, Paperclip, Smile, ChevronLeft, ChevronDown, X, Minimize2 } from 'lucide-react';
 import './ChatWidget.css';
 
-function ChatWidget({ config }) {
+function ChatWidget({ config, onClose }) {
   const [messages, setMessages] = useState([
     {
       id: 1,
       type: 'bot',
       content: config.behavior?.welcomeMessage || 'Hello! How can I help you today?',
-      timestamp: new Date()
+      timestamp: new Date(),
+      sender: 'AI Agent'
     }
   ]);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [showEscalation, setShowEscalation] = useState(false);
+  const [showContactForm, setShowContactForm] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
   const messagesEndRef = useRef(null);
 
   const scrollToBottom = () => {
@@ -47,17 +51,41 @@ function ChatWidget({ config }) {
         id: Date.now() + 1,
         type: 'bot',
         content: 'Thank you for your message! This is a preview response.',
-        timestamp: new Date()
+        timestamp: new Date(),
+        sender: 'AI Agent'
       };
       setMessages(prev => [...prev, botMessage]);
     }, 1500);
   };
 
-  const suggestedQuestions = [
-    'Tell me about your services',
-    'How can I get started?',
-    'Contact support'
-  ];
+  const handleEscalate = (wantsHuman) => {
+    setShowEscalation(false);
+    if (wantsHuman) {
+      setShowContactForm(true);
+    } else {
+      const botMessage = {
+        id: Date.now(),
+        type: 'bot',
+        content: 'No problem! Feel free to ask me anything else.',
+        timestamp: new Date(),
+        sender: 'AI Agent'
+      };
+      setMessages(prev => [...prev, botMessage]);
+    }
+  };
+
+  const simulateEscalation = () => {
+    const escalationMessage = {
+      id: Date.now(),
+      type: 'bot',
+      content: "It seems I'm not able to effectively help out on your request. Would you like to talk to human agent instead?",
+      timestamp: new Date(),
+      sender: 'AI Agent',
+      hasActions: true
+    };
+    setMessages(prev => [...prev, escalationMessage]);
+    setShowEscalation(true);
+  };
 
   const theme = config.theme || {};
   const branding = config.branding || {};
@@ -76,51 +104,62 @@ function ChatWidget({ config }) {
     >
       {/* Header */}
       <div className="chat-header">
+        <button className="chat-back-btn" onClick={onClose} title="Back">
+          <ChevronLeft size={20} />
+        </button>
         <div className="chat-header-info">
-          {branding.logo && (
-            <img src={branding.logo} alt="Logo" className="chat-logo" />
+          {branding.logo ? (
+            <img src={branding.logo} alt="Logo" className="chat-avatar" />
+          ) : (
+            <div className="chat-avatar" style={{ background: theme.primaryColor }}>
+              {(branding.title || 'A').charAt(0)}
+            </div>
           )}
-          <div>
-            <div className="chat-title">{branding.title || 'Assistant'}</div>
-            <div className="chat-subtitle">{branding.subtitle || 'Online'}</div>
+          <div className="chat-header-text">
+            <div className="chat-title">{branding.title || 'AI Agent'}</div>
           </div>
         </div>
-        <div className="chat-header-actions">
-          <button className="chat-icon-btn">
-            <Minimize2 size={18} />
+        {config.displayMode === 'bubble' && onClose && (
+          <button className="chat-close-btn" onClick={onClose} title="Close">
+            <X size={20} />
           </button>
-        </div>
+        )}
       </div>
 
       {/* Messages */}
       <div className="chat-messages">
         {messages.map((message) => (
-          <div key={message.id} className={`message message-${message.type}`}>
-            <div className="message-content">{message.content}</div>
+          <div key={message.id} className="message-wrapper">
+            <div className={`message message-${message.type}`}>
+              <div className="message-content">{message.content}</div>
+            </div>
+            {message.type === 'bot' && (
+              <div className="message-meta">
+                {message.sender} • {formatTime(message.timestamp)}
+              </div>
+            )}
+            {message.hasActions && showEscalation && (
+              <div className="message-actions">
+                <button className="action-btn" onClick={() => handleEscalate(true)}>
+                  Yes
+                </button>
+                <button className="action-btn action-btn-secondary" onClick={() => handleEscalate(false)}>
+                  No
+                </button>
+              </div>
+            )}
           </div>
         ))}
 
         {isTyping && (
-          <div className="message message-bot">
-            <div className="message-content typing-indicator">
-              <span></span>
-              <span></span>
-              <span></span>
+          <div className="message-wrapper">
+            <div className="message message-bot">
+              <div className="message-content typing-indicator">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
             </div>
-          </div>
-        )}
-
-        {features.suggestedQuestions && messages.length === 1 && (
-          <div className="suggested-questions">
-            {suggestedQuestions.map((question, idx) => (
-              <button
-                key={idx}
-                className="suggested-question"
-                onClick={() => setInputValue(question)}
-              >
-                {question}
-              </button>
-            ))}
           </div>
         )}
 
@@ -129,36 +168,103 @@ function ChatWidget({ config }) {
 
       {/* Input */}
       <div className="chat-input-container">
+        {branding.showPoweredBy !== false && (
+          <div className="powered-by">
+            <span className="powered-icon">🤖</span>
+            Powered by {branding.poweredByText || 'AI Assistant'}
+          </div>
+        )}
         <div className="chat-input-wrapper">
-          {features.fileUpload && (
-            <button className="chat-icon-btn">
-              <Paperclip size={20} />
-            </button>
-          )}
           <input
             type="text"
             className="chat-input"
-            placeholder={config.behavior?.placeholderText || 'Type your message...'}
+            placeholder={config.behavior?.placeholderText || 'Type a message...'}
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             onKeyPress={(e) => e.key === 'Enter' && handleSend()}
           />
-          {features.voiceInput && (
-            <button className="chat-icon-btn">
-              <Mic size={20} />
+          <div className="chat-input-actions">
+            <button className="chat-icon-btn" title="Emoji">
+              <Smile size={20} />
             </button>
-          )}
-          <button
-            className="chat-send-btn"
-            onClick={handleSend}
-            disabled={!inputValue.trim()}
-          >
-            <Send size={20} />
-          </button>
+            {features.fileUpload && (
+              <button className="chat-icon-btn" title="Attach file">
+                <Paperclip size={20} />
+              </button>
+            )}
+            <button
+              className="chat-send-btn"
+              onClick={handleSend}
+              disabled={!inputValue.trim()}
+              title="Send"
+            >
+              <Send size={18} />
+            </button>
+          </div>
         </div>
+        <button className="chat-menu-btn" onClick={() => setShowMenu(!showMenu)}>
+          <ChevronDown size={20} />
+        </button>
       </div>
+
+      {/* Contact Form Modal */}
+      {showContactForm && (
+        <div className="chat-modal-overlay" onClick={() => setShowContactForm(false)}>
+          <div className="chat-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="chat-modal-header">
+              <h3>Request Assistant</h3>
+              <button className="chat-modal-close" onClick={() => setShowContactForm(false)}>
+                <X size={20} />
+              </button>
+            </div>
+            <div className="chat-modal-body">
+              <input type="text" placeholder="Name" className="form-input" />
+              <input type="text" placeholder="Company" className="form-input" />
+              <input type="email" placeholder="Email" className="form-input" />
+              <div className="phone-input">
+                <select className="country-code">
+                  <option value="+62">🇮🇩 +62</option>
+                  <option value="+1">🇺🇸 +1</option>
+                  <option value="+44">🇬🇧 +44</option>
+                </select>
+                <input type="tel" placeholder="Phone number" className="form-input" />
+              </div>
+              <button className="submit-btn" style={{ background: theme.primaryColor }}>
+                Request assistant
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Debug: Test escalation */}
+      {messages.length === 1 && (
+        <button
+          onClick={simulateEscalation}
+          style={{
+            position: 'absolute',
+            bottom: '10px',
+            right: '10px',
+            fontSize: '10px',
+            padding: '4px 8px',
+            opacity: 0.5
+          }}
+        >
+          Test Escalation
+        </button>
+      )}
     </div>
   );
+}
+
+function formatTime(date) {
+  const now = new Date();
+  const diff = Math.floor((now - date) / 1000);
+  
+  if (diff < 60) return 'Just now';
+  if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)} hr ago`;
+  return date.toLocaleDateString();
 }
 
 export default ChatWidget;
