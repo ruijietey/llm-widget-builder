@@ -9,6 +9,9 @@ A comprehensive backend portal for building and managing customizable chat widge
 - **Theme Customization**: Full control over colors, fonts, and styling
 - **Behavior Configuration**: Set welcome messages, positions, auto-open, and more
 - **Feature Toggles**: Enable/disable file uploads, voice input, typing indicators, etc.
+- **AG-UI Integration**: Dynamic UI components powered by AI agents (forms, cards, lists, buttons, etc.)
+- **Quick Questions**: Configurable suggested questions for users
+- **Flexible Display Modes**: Bubble widget or side panel
 - **Embed Code Generator**: One-click code generation for easy website integration
 - **File-based Storage**: Simple JSON storage (no database required)
 
@@ -16,18 +19,27 @@ A comprehensive backend portal for building and managing customizable chat widge
 
 ```
 app-builder/
-├── server/              # Backend API
-│   ├── index.js        # Express server
-│   └── widgets.json    # Widget configurations
-├── src/                # Frontend React app
+├── server/                      # Backend API
+│   ├── index.js                # Widget management API
+│   ├── ag-ui-server.js         # AG-UI backend (rule-based)
+│   ├── ag-ui-openai.js         # AG-UI backend (AI-powered)
+│   ├── README-AGUI.md          # AG-UI documentation
+│   └── widgets.json            # Widget configurations
+├── src/                        # Frontend React app
 │   ├── components/
-│   │   ├── WidgetList.jsx      # List all widgets
-│   │   ├── WidgetBuilder.jsx   # Configuration UI
-│   │   └── ChatWidget.jsx      # Preview component
+│   │   ├── WidgetList.jsx           # List all widgets
+│   │   ├── WidgetBuilder.jsx        # Configuration UI
+│   │   ├── ChatWidget.jsx           # Chat interface
+│   │   ├── ChatWidgetContainer.jsx  # Display mode wrapper
+│   │   └── DynamicComponent.jsx     # AG-UI component renderer
 │   ├── App.jsx
 │   └── main.jsx
 ├── public/
-│   └── widget.js       # Embeddable widget script
+│   ├── widget.js              # Embeddable widget script
+│   ├── example.html           # Bubble mode demo
+│   └── example-panel.html     # Panel mode demo
+├── setup-agui.sh              # AG-UI setup script
+├── test-agui.sh               # AG-UI test script
 └── package.json
 ```
 
@@ -41,30 +53,45 @@ npm install
 
 ### Development
 
-Run both the backend server and frontend dev server:
+**Option 1: Widget Builder Only**
 
 ```bash
 npm run dev
 ```
 
 This will start:
-- Backend API on `http://localhost:3001`
-- Frontend on `http://localhost:3000`
+- Widget management API on `http://localhost:3001`
+- Frontend admin portal on `http://localhost:3000`
+
+**Option 2: Full Stack with AG-UI**
+
+```bash
+# Setup AG-UI (first time only)
+./setup-agui.sh
+
+# Start all services
+npm run dev:full
+```
+
+This will start:
+- Widget management API on `http://localhost:3001`
+- Frontend admin portal on `http://localhost:3000`
+- AG-UI backend on `http://localhost:3002`
 
 ### Individual Commands
 
 ```bash
-# Run backend only
-npm run server
+# Widget builder services
+npm run server      # Widget management API
+npm run client      # Admin portal
 
-# Run frontend only
-npm run client
+# AG-UI backends
+npm run ag-ui             # Rule-based AG-UI (no API key)
+npm run ag-ui:openai      # AI-powered AG-UI (requires OpenAI key)
 
-# Build for production
-npm run build
-
-# Preview production build
-npm run preview
+# Production
+npm run build       # Build for production
+npm run preview     # Preview production build
 ```
 
 ## Usage
@@ -106,7 +133,58 @@ Once created, go to the "Embed" tab and copy the code:
 
 Paste this code before the closing `</body>` tag of your website.
 
+## AG-UI Integration
+
+### What is AG-UI?
+
+AG-UI (Agent-User Interaction Protocol) enables AI agents to generate dynamic, interactive UI components within the chat. Instead of plain text responses, the AI can create:
+
+- **Forms**: Collect user information (appointments, contacts, surveys)
+- **Cards**: Display products, offers, or featured content
+- **Lists**: Show options, features, or step-by-step guides
+- **Buttons**: Present quick action choices
+- **Status**: Show success/error/info messages
+- **Progress**: Display loading or completion states
+
+### Quick Start with AG-UI
+
+1. **Setup the AG-UI backend:**
+```bash
+./setup-agui.sh
+npm run ag-ui
+```
+
+2. **Enable in your widget:**
+   - Open widget in builder
+   - Go to **Features** tab
+   - Enable **"AG-UI Integration"**
+   - Set endpoint: `http://localhost:3002/api/ag-ui`
+   - Select supported component types
+
+3. **Test it:**
+   - Send message: "I want to book an appointment"
+   - See dynamic form component appear
+   - Fill and submit the form
+
+### AG-UI Backends
+
+**Rule-Based Backend** (`ag-ui-server.js`)
+- No API keys required
+- Intent-based responses
+- Predefined components
+- Great for demos and testing
+
+**AI-Powered Backend** (`ag-ui-openai.js`)
+- Requires OpenAI API key
+- Real AI understanding
+- Dynamic component generation
+- Best for production
+
+See `server/README-AGUI.md` for detailed documentation.
+
 ## API Endpoints
+
+### Widget Management API
 
 ### Get All Widgets
 ```
@@ -168,7 +246,17 @@ DELETE /api/widgets/:id
     voiceInput: boolean,
     typingIndicator: boolean,
     messageHistory: boolean,
-    suggestedQuestions: boolean
+    suggestedQuestions: boolean,
+    agUiEnabled: boolean,
+    agUiEndpoint: string,
+    agUiComponents: {
+      form: boolean,
+      card: boolean,
+      list: boolean,
+      status: boolean,
+      buttons: boolean,
+      progress: boolean
+    }
   }
 }
 ```
@@ -221,12 +309,84 @@ Host `public/widget.js` on a CDN or your server. Update the embed code with the 
 - Safari (latest)
 - Edge (latest)
 
+## Testing
+
+### Test Widget Builder
+```bash
+# Start the widget builder
+npm run dev
+
+# Open http://localhost:3000
+# Create a widget and test the preview
+```
+
+### Test AG-UI Backend
+```bash
+# Start AG-UI server
+npm run ag-ui
+
+# Run tests
+./test-agui.sh
+
+# Or manually test
+curl -X POST http://localhost:3002/api/ag-ui/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message": "I want to book an appointment"}'
+```
+
+### Test Integration
+```bash
+# Start everything
+npm run dev:full
+
+# 1. Create a widget in the builder
+# 2. Enable AG-UI in Features tab
+# 3. Set endpoint: http://localhost:3002/api/ag-ui
+# 4. Test in the live preview
+```
+
+## Examples
+
+The project includes example HTML pages:
+
+- **`public/example.html`** - Bubble mode widget demo
+- **`public/example-panel.html`** - Side panel widget demo with API controls
+
+Open these in a browser after starting the dev server to see the widgets in action.
+
+## Troubleshooting
+
+### AG-UI Not Working
+
+1. **Check server is running:**
+   ```bash
+   curl http://localhost:3002/api/ag-ui/health
+   ```
+
+2. **Check widget configuration:**
+   - AG-UI enabled in Features tab?
+   - Correct endpoint URL?
+   - Component types selected?
+
+3. **Check browser console:**
+   - Look for CORS errors
+   - Check network requests
+   - Verify response format
+
+### Widget Not Appearing
+
+1. Check that all servers are running
+2. Clear browser cache
+3. Check browser console for errors
+4. Verify widget ID and API URLs
+
 ## License
 
 MIT
 
 ## Support
 
-For issues and questions, please open an issue on GitHub.
-
-# llm-widget-builder
+For issues and questions:
+- Check `server/README-AGUI.md` for AG-UI documentation
+- Review example files in `public/`
+- Open an issue on GitHub

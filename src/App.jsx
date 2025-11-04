@@ -66,7 +66,17 @@ function App() {
         voiceInput: false,
         typingIndicator: true,
         messageHistory: true,
-        suggestedQuestions: true
+        suggestedQuestions: true,
+        agUiEnabled: false,
+        agUiEndpoint: 'http://localhost:3002/api/ag-ui',
+        agUiComponents: {
+          form: true,
+          card: true,
+          list: true,
+          status: true,
+          buttons: true,
+          progress: true
+        }
       }
     });
     setView('builder');

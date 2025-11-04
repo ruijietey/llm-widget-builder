@@ -28,7 +28,7 @@ function ChatWidget({ config, onClose }) {
     scrollToBottom();
   }, [messages]);
 
-  const handleSend = (messageText = inputValue) => {
+  const handleSend = async (messageText = inputValue) => {
     if (!messageText.trim()) return;
 
     const newMessage = {
@@ -41,22 +41,69 @@ function ChatWidget({ config, onClose }) {
     setMessages(prev => [...prev, newMessage]);
     setInputValue('');
 
-    // Simulate bot response
+    // Show typing indicator
     if (config.features?.typingIndicator) {
       setIsTyping(true);
     }
 
-    setTimeout(() => {
-      setIsTyping(false);
-      const botMessage = {
-        id: Date.now() + 1,
-        type: 'bot',
-        content: 'Thank you for your message! This is a preview response.',
-        timestamp: new Date(),
-        sender: 'AI Agent'
-      };
-      setMessages(prev => [...prev, botMessage]);
-    }, 1500);
+    // Check if AG-UI is enabled
+    if (config.features?.agUiEnabled && config.features?.agUiEndpoint) {
+      try {
+        const response = await fetch(`${config.features.agUiEndpoint}/chat`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            message: messageText,
+            widgetId: config.id || 'preview',
+            conversationHistory: messages.slice(-10) // Send last 10 messages for context
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to get response from AG-UI');
+        }
+
+        const data = await response.json();
+        
+        setIsTyping(false);
+        const botMessage = {
+          id: data.id || Date.now() + 1,
+          type: 'bot',
+          content: data.content,
+          timestamp: new Date(data.timestamp || Date.now()),
+          sender: data.sender || 'AI Agent',
+          component: data.component // AG-UI component
+        };
+        setMessages(prev => [...prev, botMessage]);
+
+      } catch (error) {
+        console.error('AG-UI Error:', error);
+        setIsTyping(false);
+        const errorMessage = {
+          id: Date.now() + 1,
+          type: 'bot',
+          content: 'Sorry, I encountered an error. Please try again.',
+          timestamp: new Date(),
+          sender: 'AI Agent'
+        };
+        setMessages(prev => [...prev, errorMessage]);
+      }
+    } else {
+      // Fallback: Simulate bot response if AG-UI is not enabled
+      setTimeout(() => {
+        setIsTyping(false);
+        const botMessage = {
+          id: Date.now() + 1,
+          type: 'bot',
+          content: 'Thank you for your message! This is a preview response. Enable AG-UI in settings to get dynamic responses.',
+          timestamp: new Date(),
+          sender: 'AI Agent'
+        };
+        setMessages(prev => [...prev, botMessage]);
+      }, 1500);
+    }
   };
 
   const handleQuickQuestion = (question) => {
@@ -201,13 +248,63 @@ function ChatWidget({ config, onClose }) {
                 <DynamicComponent
                   type={message.component.type}
                   data={message.component.data}
-                  onAction={(action, value) => {
+                  onAction={async (action, value) => {
                     console.log('Component action:', action, value);
-                    // Handle component actions
+                    // Send action to AG-UI backend
+                    if (config.features?.agUiEnabled && config.features?.agUiEndpoint) {
+                      try {
+                        const response = await fetch(`${config.features.agUiEndpoint}/action`, {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            action,
+                            value,
+                            widgetId: config.id || 'preview'
+                          })
+                        });
+                        const data = await response.json();
+                        const botMessage = {
+                          id: data.id || Date.now(),
+                          type: 'bot',
+                          content: data.content,
+                          timestamp: new Date(data.timestamp || Date.now()),
+                          sender: data.sender || 'AI Agent',
+                          component: data.component
+                        };
+                        setMessages(prev => [...prev, botMessage]);
+                      } catch (error) {
+                        console.error('Action error:', error);
+                      }
+                    }
                   }}
-                  onSubmit={(data) => {
-                    console.log('Form submitted:', data);
-                    // Handle form submission
+                  onSubmit={async (formData) => {
+                    console.log('Form submitted:', formData);
+                    // Send form data to AG-UI backend
+                    if (config.features?.agUiEnabled && config.features?.agUiEndpoint) {
+                      try {
+                        const response = await fetch(`${config.features.agUiEndpoint}/submit`, {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            componentType: message.component.type,
+                            formData,
+                            widgetId: config.id || 'preview'
+                          })
+                        });
+                        const data = await response.json();
+                        const botMessage = {
+                          id: data.id || Date.now(),
+                          type: 'bot',
+                          content: data.content,
+                          timestamp: new Date(data.timestamp || Date.now()),
+                          sender: data.sender || 'AI Agent',
+                          component: data.component
+                        };
+                        setMessages(prev => [...prev, botMessage]);
+                      } catch (error) {
+                        console.error('Submit error:', error);
+                      }
+                    }
                   }}
                 />
               </div>
